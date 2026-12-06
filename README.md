@@ -4,7 +4,7 @@
 > were produced by Claude agents in an automated research program. No human expert has checked the mathematics. The Lean
 > statement was reviewed against Boyle–Schmieding's paper by an independent AI reviewer (verdict: faithful), and the Lean
 > kernel checks the proof. Nothing is assumed.
-> Write-up: to be linked here once it is posted.
+> Write-up: aiXiv:2612.02322, https://aixiv.online/abs/2612.02322
 
 **Status (2026-12-06): every theorem in `BS2x2/Statement.lean` is proved.** The only `sorry`s
 are the placeholders in `Statement.lean` itself. `Check.lean` checks that each proof has exactly
