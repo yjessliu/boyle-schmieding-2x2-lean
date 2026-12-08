@@ -43,10 +43,10 @@ proved by pairing with the real eigenvectors of `C`, using the fact that `√D` 
 ## Differences from the entry (also listed in FEASIBILITY.md)
 
 1. Theorem 3 (3)–(4) is proved for the "one chain per row" expansion of `sP(s)` (the smaller
-   graph the entry mentions in Example 5), not for the entry's literal `P^♯`. The main theorem
+   graph the entry mentions in Example 7), not for the entry's literal `P^♯`. The main theorem
    only needs *some* primitive matrix, so this does not affect it.
-2. Only the direction of Lemma 2 that the proof uses is formalized.
-3. Proposition 4's `√D` size bounds are not formalized; the proof does not need them.
+2. Only the direction of Lemma 4 that the proof uses is formalized.
+3. Proposition 5's `√D` size bounds are not formalized; the proof does not need them.
 4. The Corollary about all 2×2 integer matrices is not in scope. Its integer-eigenvalue half
    is a different theorem (Boyle–Handelman 1993).
 
@@ -56,14 +56,14 @@ proved by pairing with the real eigenvectors of `C`, using the fact that `√D` 
 |---|---|
 | `Statement.lean` | Frozen definitions and statements. An independent check judged them faithful to the entry. |
 | `Glue.lean` | Basic facts about SE-ℤ, similarity, transpose and reindexing |
-| `Hypotheses.lean` | Lemma 2 (the direction used) |
-| `Reduction.lean` | Proposition 4: descent to a matrix with positive off-diagonal entries |
+| `Hypotheses.lean` | Lemma 4 (the direction used) |
+| `Reduction.lean` | Proposition 5: descent to a matrix with positive off-diagonal entries |
 | `KSeq.lean` | The sequences `f`, `G`; integrality; the window; eventual positivity |
 | `ThmKDet.lean` | Theorem 3 (2), the determinant |
 | `ChainAlg/ChainMat/ChainSum.lean` | Polynomial bookkeeping for the chain expansion |
 | `Cert/Intertwine.lean` | The explicit certificate `R`, `S`, and `BR = RC`, `SB = CS` |
 | `Pairing/Pairing2/Eigen/SR.lean` | The eigenvector pairing argument, `SR = C^{2L+1}` |
-| `ChainSE.lean` | The full shift equivalence (lag `4L+1`) |
+| `ChainSE.lean` | The full shift equivalence (lag `4L+1`, where `L` is the chain length of the expansion, a bound on the degrees of the entries of `P`; in `chainExpansion`, `L = polyDeg P`) |
 | `Prim.lean` | Primitivity, via explicit walks through a vertex that has a loop |
 | `Final.lean` | Coefficients of `P`, chain length, assembly of all theorems |
 | `Check.lean`, `Axioms.lean` | Type check against the frozen statements; axiom report |

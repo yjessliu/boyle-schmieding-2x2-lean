@@ -3,9 +3,8 @@ import Mathlib
 /-!
 # Statement: 2×2 integer matrices satisfying the Spectral Conjecture conditions are SE-ℤ to primitive
 
-Formal statements for the entry
-the accompanying write-up
-(Boyle–Schmieding's "embarrassing open problem").  Everything here is stated with `sorry`;
+Formal statements for the accompanying write-up, aiXiv:2612.02322, on
+Boyle–Schmieding's "embarrassing open problem".  Everything here is stated with `sorry`;
 the proofs live in other files and are checked against these exact statements in `Check.lean`.
 
 No assumptions: there is no `axiom` and no hypothesis standing for an external theorem.
@@ -82,7 +81,7 @@ theorem main (A : Matrix (Fin 2) (Fin 2) ℤ) (hirr : HasIrrationalEigenvalues A
     ∃ N : ℕ, 0 < N ∧ ∃ B : Matrix (Fin N) (Fin N) ℤ, IsPrimitive B ∧ SEZ A B := by
   sorry
 
-/-- Entry Lemma 2 (the direction used): irrational eigenvalues + the Perron condition give
+/-- Entry Lemma 4 (the direction used): irrational eigenvalues + the Perron condition give
 `tr A ≥ 1`, and the discriminant `D = (tr A)² - 4 det A` is positive and not a square. -/
 theorem hypotheses_reduce (A : Matrix (Fin 2) (Fin 2) ℤ) (hirr : HasIrrationalEigenvalues A)
     (hP : PerronCondition (nonzeroSpectrum A)) :
@@ -95,7 +94,7 @@ theorem main_of_trace_disc (A : Matrix (Fin 2) (Fin 2) ℤ) (ht : 1 ≤ A.trace)
     ∃ N : ℕ, 0 < N ∧ ∃ B : Matrix (Fin N) (Fin N) ℤ, IsPrimitive B ∧ SEZ A B := by
   sorry
 
-/-- Entry Theorem 1, case `det A > 0` (and Proposition 4(1)): `A` is similar over `ℤ`
+/-- Entry Theorem 1, case `det A > 0` (and Proposition 5(1)): `A` is similar over `ℤ`
 to a `2×2` matrix with all entries positive. -/
 theorem main_detpos (A : Matrix (Fin 2) (Fin 2) ℤ) (ht : 1 ≤ A.trace)
     (hD : 0 < A.trace ^ 2 - 4 * A.det) (hsq : ¬ IsSquare (A.trace ^ 2 - 4 * A.det))
@@ -103,7 +102,7 @@ theorem main_detpos (A : Matrix (Fin 2) (Fin 2) ℤ) (ht : 1 ≤ A.trace)
     ∃ A' : Matrix (Fin 2) (Fin 2) ℤ, SimZ A A' ∧ ∀ i j, 0 < A' i j := by
   sorry
 
-/-- Entry Proposition 4, case `det A < 0` (without the `√D` size bounds, which are not used):
+/-- Entry Proposition 5, case `det A < 0` (without the `√D` size bounds, which are not used):
 `A` is similar over `ℤ` either to a primitive `2×2` matrix, or to a matrix
 `!![-m, Y; n, t+m]` with `m, n, Y ≥ 1` and `(t, n) ≠ (1, 1)` (the input of Theorem 3). -/
 theorem reduction_detneg (A : Matrix (Fin 2) (Fin 2) ℤ) (ht : 1 ≤ A.trace)
@@ -179,7 +178,7 @@ one chain of new vertices per row: vertex `(i, 0)` is the rome vertex `i`, verti
 `coeff_h(P i j)` edges `(i,h) → (j,0)`.  So the monomials `s^{h+1}` of `M i j` become paths of
 length `h+1` from rome `i` to rome `j` (sharing the chain of row `i`).
 This is the "smaller graph with the same rome paths (one chain of new vertices per row)"
-of the entry's Example 5, used here in place of the entry's `P^♯ = (sP)^♯`. -/
+of the entry's Example 7, used here in place of the entry's `P^♯ = (sP)^♯`. -/
 
 /-- The chain expansion with chain length `L`. -/
 def chainMatrix (P : Matrix (Fin 2) (Fin 2) ℤ[X]) (L : ℕ) :

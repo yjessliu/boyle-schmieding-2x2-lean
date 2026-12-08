@@ -1,7 +1,7 @@
 import BS2x2.Statement
 
 /-!
-# Entry Lemma 2 (direction used): from the literal hypotheses to `t ≥ 1`, `D > 0` non-square
+# Entry Lemma 4 (direction used): from the literal hypotheses to `t ≥ 1`, `D > 0` non-square
 -/
 
 open Matrix Polynomial

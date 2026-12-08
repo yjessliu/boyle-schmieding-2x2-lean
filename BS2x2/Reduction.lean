@@ -1,7 +1,7 @@
 import BS2x2.Glue
 
 /-!
-# Reduction (entry Proposition 4, the parts that are used)
+# Reduction (entry Proposition 5, the parts that are used)
 
 Every `2×2` integer matrix with positive non-square discriminant is similar over `ℤ` to a matrix
 whose two off-diagonal entries are `≥ 1` (descent on `|b| + |c|`, a form of Gauss reduction).
