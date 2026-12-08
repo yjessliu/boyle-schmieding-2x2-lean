@@ -1,6 +1,6 @@
 # Boyle–Schmieding 2×2 problem, formalized in Lean 4
 
-> **Status.** AI-generated (Claude, Anthropic); maintained by Jessica Liu. The mathematics, the Lean code and this README
+> **Status.** Proved by Claude (Anthropic) agents in a human-designed research program. The mathematics, the Lean code and this README
 > were produced by Claude agents in an automated research program. No human expert has checked the mathematics. The Lean
 > statement was reviewed against Boyle–Schmieding's paper by an independent AI reviewer (verdict: faithful), and the Lean
 > kernel checks the proof. Nothing is assumed.
@@ -86,3 +86,7 @@ Toolchain: `leanprover/lean4:v4.37.0-rc1`, with the Mathlib version pinned in
 ## The paper
 
 The accompanying AI-generated note is in `paper/boyle-schmieding-2x2-primitive.pdf`; it is the version posted as aiXiv:2612.02322 v1 (https://aixiv.online/abs/2612.02322).
+
+## Author
+
+Jessica Liu, CUNY Graduate Center.
