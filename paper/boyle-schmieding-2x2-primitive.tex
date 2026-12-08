@@ -1,0 +1,918 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[breakable]{tcolorbox}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+% Numbered environments share one counter
+% (Theorem 1, Corollary 2, Theorem 3, Lemma 4, Proposition 5, Lemma 6, Example 7).
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+% Unnumbered worked examples.
+\newtheorem*{wexample}{Worked example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\statusbox}[1]{\begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}\end{center}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cok}{\operatorname{cok}}
+\newcommand{\tr}{\operatorname{tr}}
+
+% Boxes.
+\newtcolorbox{defbox}[1]{breakable, colback=blue!4, colframe=blue!45!black, boxrule=0.5pt, arc=1pt,
+  fonttitle=\bfseries\small, title={Definition: #1}}
+\newtcolorbox{keyresult}{breakable, colback=orange!5, colframe=orange!70!black, boxrule=0.6pt, arc=1pt}
+\newtcolorbox{inwords}{breakable, colback=black!5, colframe=black!5, boxrule=0pt, arc=0pt,
+  left=4pt, right=4pt, top=2pt, bottom=2pt, fontupper=\small, before upper={\textbf{In words.}\ }}
+\newtcolorbox{proofidea}{breakable, colback=black!5, colframe=black!5, boxrule=0pt, arc=0pt,
+  left=4pt, right=4pt, top=2pt, bottom=2pt, fontupper=\small, before upper={\textbf{Idea of the proof.}\ }}
+
+\title{Every $2\times2$ integer matrix with irrational eigenvalues satisfying the Spectral Conjecture conditions is shift equivalent over $\mathbb{Z}$ to a primitive matrix}
+\author{Jessica Liu\thanks{Proved and written by Claude (Anthropic) agents; see the status box.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A matrix is primitive if it is nonnegative and some power is entrywise positive. Integer matrices $A$ and $B$ are shift equivalent over the integers if $BR=RA$, $SB=AS$, $RS=B^\ell$ and $SR=A^\ell$ for some integer matrices $R$, $S$ and $\ell\ge1$. The nonzero eigenvalues of a primitive integer matrix pass three tests (the conditions of the Spectral Conjecture). Boyle and Schmieding (arXiv:2006.01051) pose as an embarrassing open problem: show that every $2\times2$ integer matrix with irrational eigenvalues passing these tests is shift equivalent to a primitive matrix. We prove this. For such a matrix the tests mean: trace at least $1$ and real eigenvalues. If the determinant is positive, a change of basis makes the matrix positive. If it is negative, either a change of basis makes it primitive or we build a $2\times2$ matrix of polynomials with nonnegative integer coefficients, from a cut-off Fibonacci-type recursion. Its graph has a primitive adjacency matrix shift equivalent to the transpose of $A$ after a change of basis; transposing gives a primitive matrix shift equivalent to $A$. With a theorem of Boyle and Handelman for integer eigenvalues, this extends to all $2\times2$ integer matrices (the weak Generalized Spectral Conjecture over the integers). Proved by Claude agents (in a human-designed research program). Checked by a Lean 4 formalization of the main theorem, with explicit integer certificates and no hypotheses standing for outside theorems (https://github.com/yjessliu/boyle-schmieding-2x2-lean), and by AI referees; not checked by a human expert.
+\end{abstract}
+\clearpage
+
+\statusbox{%
+\textbf{Result.} Answers the Boyle--Schmieding problem \cite{BS} (Theorem~\ref{thm:main}) and, with \cite{BH93},
+gives the weak Generalized Spectral Conjecture over $\Z$ for all $2\times2$ integer matrices (Corollary~\ref{cor:all}).
+Proved by Claude agents (in a human-designed research program).\\
+\textbf{Checking.} Checked by a Lean 4 formalization and by AI referees (Claude models); no human expert has checked
+it. The Lean proof (with Mathlib) covers the main theorem via explicit integer certificates, with no added axiom and
+no hypothesis that stands for an outside theorem, and an independent AI review judged its statement faithful;
+Corollary~\ref{cor:all} is not formalized: \url{https://github.com/yjessliu/boyle-schmieding-2x2-lean}.\\
+\textbf{Novelty.} No earlier answer was found, and the question is listed as open in \cite{BS} (v3, 2023); the
+construction carries out, for $2\times2$ integer matrices, a strategy proposed by Boyle and Lind \cite{BL}
+(Sections~\ref{sec:novelty} and~\ref{sec:checked}).
+}
+
+%======================================================================
+\section*{Overview}
+
+\paragraph{The question, the answer, and why it matters.}
+A nonnegative integer matrix is \emph{primitive} if some power of it has all entries positive; such a matrix is the
+adjacency matrix of a well-mixing graph, and so describes a mixing shift of finite type in symbolic dynamics. Two
+integer matrices are \emph{shift equivalent over $\Z$} if they are linked by integer matrices in a way that makes
+their long-run behaviour the same (Section~\ref{sec:defs}); this relation keeps the nonzero eigenvalues but allows
+the size to change. The Generalized Spectral Conjecture of Boyle and Handelman predicts exactly which integer
+matrices are shift equivalent over $\Z$ to a primitive one: those whose nonzero eigenvalues pass three simple tests.
+Boyle and Schmieding called it ``embarassing'' that even the $2\times2$ case with irrational eigenvalues was open.
+\textbf{We prove that case.} Combined with a theorem of Boyle and Handelman for integer eigenvalues, the conjecture
+(in its weak form over $\Z$) now holds for every $2\times2$ integer matrix. The new ingredient is an explicit
+construction: for the hard matrices we write down a primitive matrix, given by a short recipe, and show it is
+shift equivalent to the transpose of the given matrix.
+
+\begin{keyresult}
+\textbf{Main result, informally} (precise version: Theorem~\ref{thm:main}).
+Let $A$ be a $2\times2$ integer matrix with trace at least $1$ and with irrational real eigenvalues. Then $A$ is
+shift equivalent over $\Z$ to a primitive matrix. If $\det A>0$, the primitive matrix can be taken $2\times2$ and
+similar to $A$. If $\det A<0$, it is either $2\times2$ and similar to $A$, or it is the transpose of the adjacency
+matrix of an explicit graph built from a $2\times2$ matrix of polynomials (Theorem~\ref{thm:K}).
+\end{keyresult}
+
+\noindent For a $2\times2$ integer matrix with irrational eigenvalues, the conditions of the Spectral Conjecture hold
+exactly when the trace is at least $1$ and the eigenvalues are real (Lemma~\ref{lem:hyp}); so the box answers the
+question as posed.
+
+\paragraph{How the proof goes.}
+There are two steps, which are independent of each other.
+\begin{enumerate}
+\item \emph{Reduction.} Changing the basis of $\Z^2$ moves $A$ to a normal form. Through the usual
+dictionary between $2\times2$ matrices and binary quadratic forms, this is Gauss's reduction of forms. Either $A$ is similar to a primitive $2\times2$ matrix, or its
+normal form is $\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$ with $m,n,Y\ge1$ and $(t,n)\ne(1,1)$
+(Proposition~\ref{prop:red}).
+\item \emph{Construction (new).} For the second normal form, we write down a $2\times2$ matrix $P(s)$ whose entries
+are polynomials with nonnegative integer coefficients. A recipe of Boyle and Lind turns $sP(s)$ into a graph, whose
+adjacency matrix $P^\sharp$ is primitive. A cokernel computation shows that $P^\sharp$ is shift equivalent to
+$A^T$ (Theorem~\ref{thm:K}).
+\end{enumerate}
+
+\paragraph{Reading guide.}
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.5\linewidth}}
+\hline
+If you want \dots & read \dots\\
+\hline
+the exact question and its source & Section~\ref{sec:question}\\
+the notions involved, with small examples & Section~\ref{sec:defs}\\
+the statements only & Section~\ref{sec:result}\\
+the reduction and the case $\det A>0$ & Section~\ref{ssec:red}\\
+the new construction & Theorem~\ref{thm:K} and Section~\ref{ssec:K}\\
+one example worked through by hand & Example~\ref{ex:11}\\
+earlier work & Section~\ref{sec:novelty}\\
+how this was checked, including the Lean formalization & Section~\ref{sec:checked}\\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=stealth, node distance=1.6cm,
+  every node/.style={font=\small},
+  res/.style={draw, rounded corners, inner sep=4pt, align=center}]
+\node[res] (red) at (0,0) {Proposition~\ref{prop:red}\\ reduction to a normal form};
+\node[res] (hyp) at (0,-2.4) {Lemma~\ref{lem:hyp}\\ hypotheses $\Leftrightarrow$ $t\ge1$, $D>0$ non-square};
+\node[res] (cok) at (5.6,0) {Lemma~\ref{lem:cok}\\ cokernel as an ideal};
+\node[res] (bs) at (9.4,0) {(BS1), (BS2)\\ results of \cite{BS}};
+\node[res] (K) at (7.5,-2.4) {Theorem~\ref{thm:K}\\ the construction};
+\node[res] (main) at (3.5,-4.4) {Theorem~\ref{thm:main}\\ main result};
+\node[res] (cor) at (3.5,-6.2) {Corollary~\ref{cor:all}\\ all $2\times2$ integer matrices};
+\node[res] (bh) at (8.6,-6.2) {Boyle--Handelman \cite{BH93}\\ integer eigenvalues};
+\draw[->] (red) -- node[left] {net traces} (hyp);
+\draw[->] (cok) -- node[left] {Step 5} (K);
+\draw[->] (bs) -- node[right] {Step 5} (K);
+\draw[->] (hyp) -- (main);
+\draw[->] (red) to[bend left=10] node[right, pos=0.7] {cases $d>0$; $m\le0$; $(t,n)=(1,1)$} (main);
+\draw[->] (K) -- node[right] {case $m\ge1$} (main);
+\draw[->] (main) -- (cor);
+\draw[->] (bh) -- (cor);
+\end{tikzpicture}
+\caption{How the results depend on each other. An arrow means ``is used to prove''. Lemma~\ref{lem:cok} and
+(BS1), (BS2) are used only in Step~5 of the proof of Theorem~\ref{thm:K}.}
+\label{fig:map}
+\end{figure}
+
+%======================================================================
+\section{The question}\label{sec:question}
+This section quotes the question and places it inside the conjecture it comes from.
+
+\begin{quote}
+\emph{``On the other hand, the following (embarassing) open problem indicates how little we know.
+Problem. Suppose $A$ is a $2\times2$ matrix over $\Z$ with irrational eigenvalues satisfying the conditions of the
+Spectral Conjecture. Prove that $A$ is SE-$\Z$ to a primitive matrix.''}
+\hfill \cite[section ``The Generalized Spectral Conjectures'']{BS}
+\end{quote}
+Here SE-$\Z$ means ``shift equivalent over $\Z$''. The problem is the smallest open case of the (weak) Generalized
+Spectral Conjecture of Boyle and Handelman over $\Z$ \cite{BS}: \emph{if the nonzero spectrum of a square matrix $A$
+over a subring $\mathcal R$ of $\mathbb R$ satisfies the necessary conditions of the Spectral Conjecture, then $A$ is
+SE-$\mathcal R$ to a primitive matrix.}
+
+\paragraph{Evidence the question was open.} It is posed as an ``(embarassing) open problem'' in M.~Boyle and
+S.~Schmieding, \emph{Symbolic dynamics and the stable algebra of matrices}, arXiv:2006.01051 v3 (2023), section ``The
+Generalized Spectral Conjectures''; the same notes record that Boyle--Handelman \cite{BH93} settle the case of
+spectrum inside the ring (here: integer eigenvalues). M.~Boyle's list of open problems in symbolic dynamics (2008),
+Section~6, records the Generalized Spectral Conjecture over $\Z$ as proved only for rational nonzero spectrum.
+
+\begin{inwords}
+The Spectral Conjecture lists three tests that the nonzero eigenvalues of a primitive matrix always pass. The
+Generalized Spectral Conjecture says that the tests are also enough, as long as one is allowed to replace $A$ by a
+shift-equivalent matrix (which may be much larger). For $2\times2$ integer matrices with irrational eigenvalues even
+this special case was open.
+\end{inwords}
+
+The next section defines each notion in the question.
+
+%======================================================================
+\section{Definitions}\label{sec:defs}
+We follow \cite{BS}. All matrices are square with entries in $\Z$ unless said otherwise. Each definition is
+preceded by what it is for and followed by a small example. Cokernels are formed with row vectors on the left, as
+in \cite{BS}; elsewhere (Section~\ref{ssec:red} and Lemma~\ref{lem:cok}) some auxiliary vectors are columns, and
+this is said where it happens. The notation and names are collected in Tables~\ref{tab:notation} and~\ref{tab:names} at the
+end of the section.
+
+\subsection*{Primitive matrices}
+A nonnegative integer matrix is the adjacency matrix of a directed graph, and its powers count paths. The matrices
+for which ``every vertex reaches every vertex in exactly $h$ steps, for some single $h$'' are the ones the question
+is about.
+
+\begin{defbox}{primitive matrix}
+A matrix $A$ is \emph{primitive} if $A\ge0$ entrywise and some power $A^h$ is entrywise positive. A nonnegative
+matrix is primitive iff its graph is strongly connected and aperiodic; strongly connected with a loop suffices.
+\end{defbox}
+
+\begin{wexample}
+The matrix $\begin{pmatrix}1&1\\1&0\end{pmatrix}$ is primitive: its square is
+$\begin{pmatrix}2&1\\1&1\end{pmatrix}$, which is positive. Its graph has a loop at the first vertex and edges in
+both directions, so the criterion applies too. The matrix $\begin{pmatrix}0&1\\1&0\end{pmatrix}$ is nonnegative but
+not primitive: its square is the identity, so its powers alternate between the two matrices and never become
+positive. Its graph is a single $2$-cycle, which is strongly connected but has period $2$.
+\end{wexample}
+
+\subsection*{Shift equivalence over \texorpdfstring{$\Z$}{Z}}
+Similarity over $\Z$ is too strict for the question, because a primitive matrix with the right eigenvalues often
+exists only in a larger size. Shift equivalence is the relation that keeps the long-run behaviour of the powers but
+lets the size change.
+
+\begin{defbox}{shift equivalence over $\Z$}
+Matrices $A$ ($a\times a$) and $B$ ($b\times b$) are \emph{shift equivalent over $\Z$} (SE-$\Z$) if there are integer
+matrices $R$ ($b\times a$), $S$ ($a\times b$) and $\ell\ge1$ with
+\[ BR=RA,\qquad SB=AS,\qquad RS=B^\ell,\qquad SR=A^\ell. \]
+The number $\ell$ is the \emph{lag}. Similar over $\Z$ (SIM-$\Z$: $B=G^{-1}AG$, $G\in GL_2(\Z)$) implies SE-$\Z$.
+Transposing the four equations shows: $A$ SE-$\Z$ $B$ iff $A^T$ SE-$\Z$ $B^T$.
+\end{defbox}
+(For similarity, take $R=G^{-1}$, $S=AG$ and $\ell=1$; then the four equations hold.)
+
+\begin{wexample}
+Take $A=(2)$, a $1\times1$ matrix, and $B=\begin{pmatrix}1&1\\1&1\end{pmatrix}$. Put
+$R=\begin{pmatrix}1\\1\end{pmatrix}$ ($2\times1$) and $S=\begin{pmatrix}1&1\end{pmatrix}$ ($1\times2$). Then
+$RS=B$ and $SR=(2)=A$, so with lag $\ell=1$ the last two equations hold; and $BR=RSR=RA$, $SB=SRS=AS$. So $A$ and
+$B$ are SE-$\Z$ although their sizes differ. Their nonzero eigenvalues agree: $B$ has eigenvalues $2$ and $0$.
+\end{wexample}
+
+\subsection*{The conditions of the Spectral Conjecture}
+These are three tests on the nonzero eigenvalues that every primitive integer matrix passes. Shift equivalence keeps
+the nonzero eigenvalues, so a matrix that fails a test cannot be SE-$\Z$ to a primitive matrix.
+
+\begin{defbox}{conditions of the Spectral Conjecture}
+For $\Z$ \cite[subsection ``The Spectral Conjecture'']{BS}, for the nonzero spectrum
+$\Lambda=(\lambda_1,\dots,\lambda_k)$:
+\begin{enumerate}
+\item[(1)] Perron: some $\lambda_i$ is real, positive, and $\lambda_i>|\lambda_j|$ for $j\ne i$;
+\item[(2)] $\prod(x-\lambda_i)$ has integer coefficients;
+\item[(3)] for all $p\ge1$ the net trace $\tr_p(\Lambda)=\sum_{e\mid p}\mu_{\mathrm M}(p/e)\tr(\Lambda^e)$ is $\ge0$
+($\mu_{\mathrm M}$ the M\"obius function).
+\end{enumerate}
+\end{defbox}
+Here $\tr(\Lambda^e)=\sum_i\lambda_i^e$. For a nonnegative matrix, $\tr(A^e)$ counts closed paths of length $e$,
+and the net trace $\tr_p$ counts the periodic points of least period $p$ of the associated shift; this is why
+condition (3) is necessary. (In this definition $k$, $p$ and $e$ are local letters; elsewhere $\mu$ is an eigenvalue.)
+
+\begin{wexample}
+The running example of this note is $A=\begin{pmatrix}-1&3\\3&2\end{pmatrix}$. It has trace $1$ and determinant
+$-2-9=-11$, so its characteristic polynomial is $x^2-x-11$, with discriminant $1+44=45$, not a square. Its
+eigenvalues are $(1\pm3\sqrt5)/2\approx3.854$ and $-2.854$, so (1) holds; (2) holds because $x^2-x-11$ has integer
+coefficients. For (3): $A^2=\begin{pmatrix}10&3\\3&13\end{pmatrix}$, so $\tr_1=\tr A=1$ and
+$\tr_2=\tr(A^2)-\tr(A)=23-1=22$, both nonnegative. (Lemma~\ref{lem:hyp} shows that (3) then holds for every $p$.)
+A non-example: $\begin{pmatrix}0&2\\1&0\end{pmatrix}$ has irrational eigenvalues $\pm\sqrt2$, which tie in absolute
+value, so the Perron condition (1) fails.
+\end{wexample}
+
+\subsection*{The cokernel module}
+To prove that two matrices are SE-$\Z$ we do not search for $R$ and $S$; instead we compare one algebraic invariant
+that decides the question. It is a module attached to $I-sB$, where $s$ is a formal variable.
+
+\begin{defbox}{cokernel module}
+For a square matrix $B$ over $\Z[s]$, $\cok(I-sB)$ is the quotient of the row space $\Z[s]^n$ by $\{v(I-sB)\}$ (row
+vectors). For constant $B$, $s$ acts invertibly on it, so it is also a $\Z[s,s^{-1}]$-module.
+\end{defbox}
+
+\begin{wexample}
+For $B=(2)$, $\cok(I-sB)=\Z[s]/(1-2s)$. Sending $s$ to $1/2$ identifies it with the ring $\Z[1/2]$ of fractions whose
+denominator is a power of $2$, and $s$ acts as multiplication by $1/2$. For $B=\begin{pmatrix}1&1\\1&1\end{pmatrix}$,
+the relations are the rows $(1-s,\,-s)$ and $(-s,\,1-s)$ of $I-sB$. Their difference is $(1,-1)$, so the two basis
+vectors become equal in the cokernel, and then either row says that $(1-2s)$ times that vector is $0$. So the
+cokernel is again $\Z[s]/(1-2s)$, as it must be by (BS1) below, since the two matrices are SE-$\Z$ (previous
+example).
+\end{wexample}
+
+\subsection*{Polynomial matrices and their graphs}
+The primitive matrix we build may be large, so we describe it compactly. A matrix of polynomials records, for each
+pair of ``main'' vertices, how many paths of each length join them; the graph is then rebuilt from these counts.
+
+\begin{defbox}{the graph of a polynomial matrix}
+\cite[subsection ``Presenting SFTs with polynomial matrices'']{BS}. For a square matrix $M$ over $s\Z_+[s]$,
+$\Gamma_M$ is the graph with vertices $1,\dots,n$ (the \emph{rome}) together with, for each monomial $s^k$ of
+$M_{ij}$ counted with multiplicity, a separate path of $k$ edges from $i$ to $j$ through $k-1$ new vertices;
+$M^\sharp$ is its adjacency matrix.
+\end{defbox}
+
+\begin{wexample}
+Take the $1\times1$ matrix $M=(s+s^2)$. The monomial $s$ gives a loop at the rome vertex $1$; the monomial $s^2$
+gives a path $1\to v\to1$ through one new vertex $v$ (Figure~\ref{fig:gamma}). So, ordering the vertices as $1,v$,
+\[ M^\sharp=\begin{pmatrix}1&1\\1&0\end{pmatrix},\qquad
+\det(I-sM^\sharp)=\det\begin{pmatrix}1-s&-s\\-s&1\end{pmatrix}=1-s-s^2=\det(I-M). \]
+This is the identity of (BS2) below in the smallest case.
+\end{wexample}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=stealth, every node/.style={font=\small}]
+\node[circle, draw, fill=black!10] (1) at (0,0) {$1$};
+\node[circle, draw] (v) at (2.4,0) {$v$};
+\draw[->] (1) to[out=150, in=210, looseness=6] node[left] {$s$} (1);
+\draw[->] (1) to[bend left=25] (v);
+\draw[->] (v) to[bend left=25] (1);
+\node at (1.2,0.75) {$s^2$};
+\end{tikzpicture}
+\caption{The graph $\Gamma_M$ for $M=(s+s^2)$. The shaded vertex is the rome. The loop comes from the monomial $s$,
+and the path of two edges through the new vertex $v$ from the monomial $s^2$.}
+\label{fig:gamma}
+\end{figure}
+
+\subsection*{Two results from the notes}
+We use two results of \cite{BS}. The first turns ``SE-$\Z$'' into ``isomorphic cokernels''; the second says that
+passing from a polynomial matrix to its graph does not change the cokernel.
+
+\noindent\textbf{(BS1)} \cite[subsection ``The module-theoretic formulation of SE over a ring'', first theorem]{BS}:
+for square $B$ over $\Z$, $\cok(I-sB)$ is isomorphic to the direct limit module of $B$; and $A,B$ are SE-$\Z$ iff
+$\cok(I-sA)\cong\cok(I-sB)$ as $\Z[s]$-modules (equivalently as $\Z[s,s^{-1}]$-modules). The identification of the
+direct limit module with this cokernel goes back to Boyle--Lind \cite[Lemma~8.4]{BL}.
+
+\begin{inwords}
+To show two integer matrices are SE-$\Z$, it is enough to show that their cokernel modules are isomorphic.
+\end{inwords}
+
+\noindent\textbf{(BS2)} \cite[subsection ``Algebraic invariants in the polynomial setting'', Corollary]{BS}:
+for $M$ over $s\Z_+[s]$, $\det(I-M)=\det(I-sM^\sharp)$ and $\cok(I-M)\cong\cok(I-sM^\sharp)$ as $\Z[s]$-modules.
+(The construction $M\mapsto M^\sharp$ is the one of Boyle--Lind \cite[Sec.~3]{BL}.)
+
+\begin{inwords}
+The large matrix $M^\sharp$ and the small polynomial matrix $M$ have the same characteristic data: the same
+$\det(I-\cdot)$, hence the same nonzero eigenvalues, and the same cokernel. So all computations can be done on $M$.
+\end{inwords}
+
+\paragraph{Notation.} For $A$ $2\times2$, $t=\tr A$, $d=\det A$, $D=t^2-4d$. When $D>0$ is not a square,
+$\lambda>\mu$ are the (irrational, real) eigenvalues, $K=\Q(\lambda)$, $u=1/\lambda$, and
+$R=\Z[u,u^{-1}]=\Z[\lambda,\lambda^{-1}]$. Since $\lambda=t-du$, in fact $R=\Z[u]$, and $\lambda$ is a unit of $R$. (In general $\mu$ is not in $R$.)
+
+(Check of $\lambda=t-du$: dividing $\lambda^2-t\lambda+d=0$ by $\lambda$ gives $\lambda=t-d/\lambda$.)
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{>{\raggedright}p{0.2\linewidth}>{\raggedright}p{0.52\linewidth}>{\raggedright\arraybackslash}p{0.18\linewidth}}
+\hline
+Symbol & Meaning & See\\
+\hline
+$A$ & the given $2\times2$ integer matrix & Theorem~\ref{thm:main}\\
+$t$, $d$, $D$ & trace, determinant, discriminant $t^2-4d$ of $A$ & Notation\\
+$\lambda>\mu$ & the two real eigenvalues of $A$ & Notation\\
+$u$, $K$, $R$ & $1/\lambda$; the field $\Q(\lambda)$; the ring $\Z[u]$ & Notation\\
+$q(s)$ & $1-ts+ds^2=\det(I-sA)$ & Lemma~\ref{lem:cok}\\
+$m,n,Y$ & parameters of the normal form $\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$ & Prop.~\ref{prop:red}\\
+$y$ & $m^2+m+Y$ & Theorem~\ref{thm:K}\\
+$f_j$ & the Fibonacci-type sequence & Theorem~\ref{thm:K}\\
+$r$ & the cut-off index & Theorem~\ref{thm:K}\\
+$\kappa,\alpha,\gamma$ & the three coefficients fixed by the cut-off & Theorem~\ref{thm:K}\\
+$P(s)$; $a,b,c,e$ & the $2\times2$ polynomial matrix; its entries & Theorem~\ref{thm:K}, Step 1\\
+$a_+$ & $a=(t-1)+s\,a_+$ & Step 1\\
+$\Gamma_M$, $M^\sharp$ & graph of a polynomial matrix; its adjacency matrix & Section~\ref{sec:defs}\\
+$P^\sharp$ & $M^\sharp$ for $M=sP(s)$ & Theorem~\ref{thm:K}\\
+$\theta$ & larger root of $x^2=x+y$ & Step 3\\
+$f_H$, $[k_1,k_2,k_3]$ & binary quadratic form of a matrix $H$ & Section~\ref{ssec:red}\\
+\hline
+\end{tabular}
+\caption{Notation. The letters $R$ and $S$ also name the matrices in the definition of shift equivalence and in
+Example~\ref{ex:11}; the ring $R$ appears in the Notation paragraph, in Lemma~\ref{lem:cok} and Step~5, and in
+Section~\ref{sec:novelty}, where certificates do not occur, so context separates them.}
+\label{tab:notation}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{>{\raggedright}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.72\linewidth}}
+\hline
+Name & Meaning\\
+\hline
+SE-$\Z$ & shift equivalent over $\Z$ (Section~\ref{sec:defs})\\
+SIM-$\Z$ & similar over $\Z$: conjugate by a matrix in $GL_2(\Z)$\\
+(BS1) & SE-$\Z$ is decided by the cokernel module (a theorem of \cite{BS})\\
+(BS2) & a polynomial matrix and its graph have the same $\det(I-\cdot)$ and cokernel (a corollary in \cite{BS})\\
+rome & the vertices $1,\dots,n$ of $\Gamma_M$ that index the polynomial matrix\\
+window & the range $my/(y-m)\le f_r/f_{r-1}\le y/m$ in Theorem~\ref{thm:K}\\
+\hline
+\end{tabular}
+\caption{Names and abbreviations.}
+\label{tab:names}
+\end{table}
+
+\noindent With these notions in hand, the next section states the results.
+
+%======================================================================
+\section{Result}\label{sec:result}
+This section states the main theorem, its corollary for all $2\times2$ integer matrices, and the construction
+behind it. Proofs are in Section~\ref{sec:proof}.
+
+\begin{keyresult}
+\begin{theorem}\label{thm:main}
+Let $A$ be a $2\times2$ integer matrix with irrational eigenvalues satisfying the conditions of the Spectral
+Conjecture. Then $A$ is SE-$\Z$ to a primitive matrix. More precisely: if $\det A>0$, $A$ is similar over $\Z$ to a
+$2\times2$ matrix with all entries positive; if $\det A<0$, $A$ is similar over $\Z$ to a primitive $2\times2$ matrix
+or is SE-$\Z$ to the primitive matrix $(P^\sharp)^T$ that Theorem~\ref{thm:K} builds for a matrix
+$\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$ similar over $\Z$ to $A$.
+\end{theorem}
+\end{keyresult}
+
+\begin{inwords}
+The answer to the question is yes. When $\det A>0$ nothing new is needed: a change of basis already makes $A$
+positive. When $\det A<0$, either a change of basis makes $A$ primitive, or it brings $A$ to the normal form
+$\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$, and then the explicit construction of Theorem~\ref{thm:K} supplies a
+(larger) primitive matrix. ($\det A=0$ cannot occur, by Lemma~\ref{lem:hyp}.)
+\end{inwords}
+
+\begin{corollary}\label{cor:all}
+The (weak) Generalized Spectral Conjecture over $\Z$, as stated in \cite{BS}, holds for every $2\times 2$ integer
+matrix.
+\end{corollary}
+\begin{proof}
+If the eigenvalues are irrational, this is Theorem~\ref{thm:main}. If they are rational they are integers ($A$ is
+integral), and the nonzero spectrum lies in $\Z$; this case is \cite[Thm.~3.3]{BH93}, as quoted in \cite{BS}.
+(Complex eigenvalues violate the Perron condition.)
+\end{proof}
+
+The heart of the proof is the following explicit construction. Before the statement, here is what it does. We want
+a primitive matrix with the same cokernel as $A^T$, where $A=\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$. We look for
+it as the graph of a $2\times2$ polynomial matrix $sP(s)$ with nonnegative coefficients. The second column of $P$ is
+fixed in advance, and the first column is found by solving a linear equation. The solution is a power series whose
+coefficients satisfy a Fibonacci-type recursion. We cut this series off at a step $r$ and repair the error with a
+short correction term. The cut-off must be chosen where two consecutive terms have a ratio in a certain window, so
+that all coefficients stay nonnegative.
+
+\begin{keyresult}
+\begin{theorem}\label{thm:K}
+Let $t,m,n,Y\ge1$ be integers with $(t,n)\ne(1,1)$, put $d=-(nY+m^2+tm)$, and assume $D=t^2-4d$ is not a square.
+Let $A=\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$ (trace $t$, determinant $d$). Put
+\[ y=m^2+m+Y,\quad f_0=(n-1)Y+(t-1)(m+1),\quad f_1=f_0+y(t-1),\quad f_j=f_{j-1}+yf_{j-2}\ (j\ge2), \]
+and for $r\ge1$
+\[ \kappa=\frac{(y-m)f_r-my\,f_{r-1}}{Y},\qquad \alpha=f_r-\kappa,\qquad \gamma=\frac{y\alpha}{m}, \]
+\[ P(s)=\begin{pmatrix} a(s)& 1+ms\\ c(s) & 1+ys\end{pmatrix},\quad
+a=(t-1)+s\bigl(f_0+f_1s+\dots+f_{r-1}s^{r-1}+\alpha s^r\bigr),\quad c=\kappa s^r+\gamma s^{r+1}. \]
+Then for every sufficiently large $r$ (precisely: every $r\ge1$ with $my/(y-m)\le f_r/f_{r-1}\le y/m$):
+\begin{enumerate}
+\item $\kappa,\alpha,\gamma$ are integers and all coefficients of $P$ are nonnegative;
+\item $\det(I-sP(s))=1-ts+ds^2$;
+\item $M^\sharp$ is primitive, where $M=sP(s)$; we write $P^\sharp:=M^\sharp$;
+\item $P^\sharp$ is SE-$\Z$ to $A^T$, hence $(P^\sharp)^T$ is a primitive matrix SE-$\Z$ to $A$.
+\end{enumerate}
+\end{theorem}
+\end{keyresult}
+
+\begin{inwords}
+Given the normal form $A$, define the sequence $f_j$ by the recursion and pick a step $r$ at which $f_r/f_{r-1}$ lies
+in the window. The three numbers $\kappa,\alpha,\gamma$ are then nonnegative integers. They complete an explicit
+$2\times2$ polynomial matrix $P(s)$. The graph of $sP(s)$ is primitive, has the same two nonzero eigenvalues as $A$,
+and its adjacency matrix is SE-$\Z$ to $A^T$. Transposing gives a primitive matrix SE-$\Z$ to $A$. Item (2) holds
+for every $r\ge1$; the window is what makes the coefficients nonnegative in (1), and nonnegativity is needed before
+the graph in (3) and (4) can be formed at all.
+\end{inwords}
+
+\paragraph{Where the hypotheses of Theorem~\ref{thm:K} are used.}
+\begin{itemize}
+\item $(t,n)\ne(1,1)$: only to get $f_0>0$, and hence all $f_j>0$ (Step~3). This is what makes the ratios
+$f_r/f_{r-1}$ converge into the window, and Step~4 reuses $f_r>0$. The excluded case $n=1$, $t=1$ is handled separately by Proposition~\ref{prop:red}(3).
+\item $m\ge1$: to divide by $m$ in $\gamma$, and to evaluate at $s=-1/m$ (Steps~3 and~5).
+\item $Y\ge1$: to divide by $Y$ in $\kappa$, and to see that $Y$ has the sign needed in Step~3.
+\item $n\ge1$: in $f_0\ge0$ (Step~3), and so that $n$ is the nonzero entry $Q_{12}$ of $A^T$ in Step~5.
+\item $D$ not a square: so that $1-ts+ds^2$ is irreducible and $K$ is a field of degree $2$ (Lemma~\ref{lem:cok}).
+\item $t\ge1$: so that $f_1\ge f_0$ and the coefficient $t-1$ of $a$ is nonnegative.
+\end{itemize}
+
+Example~\ref{ex:11} below carries out the construction for $A=\begin{pmatrix}-1&3\\3&2\end{pmatrix}$, which is the
+case $(t,m,n,Y)=(1,1,3,3)$; the reader may want to look at it first.
+
+%======================================================================
+\section{Proof}\label{sec:proof}
+\paragraph{Roadmap.} Lemma~\ref{lem:hyp} turns the hypotheses into $t\ge1$, $D>0$ non-square.
+Proposition~\ref{prop:red} (Gauss reduction) puts $A$, up to similarity, into one of: a positive matrix ($d>0$); a
+nonnegative primitive matrix; the form of Theorem~\ref{thm:K}. Theorem~\ref{thm:K} is proved in five steps:
+the determinant identity is a linear ``Bezout identity'' for $a,c$ (Step~1); it is solved by a recursion cut off at step $r$ (Step~2);
+integrality and positivity are checked (Step~3); primitivity is read off the graph (Step~4); and the class is computed with the cokernel Lemma~\ref{lem:cok} and (BS1),
+(BS2) (Step~5).
+
+\subsection{The hypotheses and the reduction}\label{ssec:red}
+This subsection uses Gauss's reduction of binary quadratic forms. It shows that the hypotheses of the question say only ``$t\ge1$ and $D>0$ not
+a square'', and that a change of basis brings $A$ to a positive matrix, a primitive matrix, or the normal form of
+Theorem~\ref{thm:K}.
+
+\begin{lemma}\label{lem:hyp}
+For a $2\times2$ integer matrix $A$ with irrational eigenvalues, the conditions of the Spectral Conjecture hold iff
+$t\ge1$ and $D>0$. Then $D$ is not a square and $d\ne0$.
+\end{lemma}
+\begin{proof}
+Irrational eigenvalues means $D$ is not a square. If $D<0$ the eigenvalues are non-real and there is no Perron value.
+If $D>0$ the eigenvalues are real and distinct, $\lambda>\mu$, and $\lambda>|\mu|$ iff $\lambda+\mu=t>0$. Condition (2)
+is automatic. Given $t\ge1$, $D>0$, Proposition~\ref{prop:red} below exhibits a nonnegative integer matrix whose
+nonzero spectrum is $\{\lambda,\mu\}$ (a positive matrix if $d>0$, the companion matrix
+$\begin{pmatrix}0&|d|\\1&t\end{pmatrix}$ if $d<0$); its net traces count periodic points of least period $n$ and are
+$\ge0$. So condition (3) holds. Finally, $d=0$ would give the rational eigenvalue $0$.
+\end{proof}
+(The forward reference is not circular: Proposition~\ref{prop:red} assumes only $t\ge1$ and $D>0$ not a square. In
+the proof, the letter $n$ in ``least period $n$'' is the period, not the parameter $n$ of Theorem~\ref{thm:K}.)
+
+\paragraph{Matrices and quadratic forms.} Changing the basis of $\Z^2$ conjugates $A$ by a matrix in $GL_2(\Z)$. To
+find a good basis we use a classical tool: a $2\times2$ matrix of given trace is the same thing as a binary quadratic
+form, and conjugation becomes the usual equivalence of forms, for which Gauss's reduction theory gives a canonical
+representative. To a matrix $H=\begin{pmatrix}H_{11}&H_{12}\\H_{21}&H_{22}\end{pmatrix}$ attach the binary quadratic
+form
+\[ f_H(x_1,x_2)=\det\begin{pmatrix}x_1& H_{11}x_1+H_{12}x_2\\ x_2& H_{21}x_1+H_{22}x_2\end{pmatrix}
+=H_{21}\,x_1^2+(H_{22}-H_{11})\,x_1x_2-H_{12}\,x_2^2, \]
+of discriminant $(H_{22}-H_{11})^2+4H_{12}H_{21}=t^2-4d=D$. Write forms as
+$[k_1,k_2,k_3]=k_1x_1^2+k_2x_1x_2+k_3x_2^2$. In other words, $f_H(v)=\det[v\,|\,Hv]$ for a column vector $v$.
+\begin{itemize}
+\item \emph{Conjugation.} For $G\in GL_2(\Z)$, $f_{G^{-1}HG}=\det(G)\cdot f_H\circ G$, since
+\[\det[v\,|\,G^{-1}HGv]=\det(G)^{-1}\det[Gv\,|\,HGv]\quad\text{and}\quad\det(G)^{-1}=\det G.\]
+So $G\in SL_2(\Z)$ acts by the usual substitution, and $G=\mathrm{diag}(1,-1)$ sends $[k_1,k_2,k_3]$ to
+$[-k_1,k_2,-k_3]$.
+\item \emph{Inverse.} For fixed $t$, $H\mapsto f_H$ is a bijection from matrices of trace $t$ and determinant $d$
+onto forms of discriminant $D$: the inverse sends $[k_1,k_2,k_3]$ to
+$\begin{pmatrix}(t-k_2)/2&-k_3\\ k_1&(t+k_2)/2\end{pmatrix}$ ($k_2\equiv t$ mod $2$ because $k_2^2\equiv D\equiv t^2$ mod $4$).
+\end{itemize}
+
+\begin{defbox}{reduced form}
+A form of non-square discriminant $D>0$ is \emph{reduced} if $0<k_2<\sqrt D$ and $\sqrt D-k_2<2|k_1|<\sqrt D+k_2$.
+\end{defbox}
+Every such form, primitive or not, is $SL_2(\Z)$-equivalent to a reduced one (Gauss; see e.g.\ \cite{Buell}). A
+reduced form has $|k_1|<\sqrt D$ and $k_1k_3<0$: indeed $k_2^2<D=k_2^2-4k_1k_3$, and $k_1k_3=0$ would make $D$ a square.
+(The bound $|k_1|<\sqrt D$ follows from $2|k_1|<\sqrt D+k_2<2\sqrt D$.)
+
+\begin{wexample}
+For the running example $A=\begin{pmatrix}-1&3\\3&2\end{pmatrix}$: $f_A=3x_1^2+(2+1)x_1x_2-3x_2^2=[3,3,-3]$, of
+discriminant $9+36=45$. Since $\sqrt{45}\approx6.708$, we have $0<3<6.708$ and $3.708<6<9.708$, so $f_A$ is already
+reduced. The inverse map returns $\begin{pmatrix}(1-3)/2&3\\3&(1+3)/2\end{pmatrix}=A$.
+
+A case with $d>0$: $H=\begin{pmatrix}0&-1\\1&3\end{pmatrix}$ has $t=3$, $d=1$, $D=5$, and $f_H=[1,3,1]$, which is not
+reduced because $3>\sqrt5\approx2.236$. With $G=\begin{pmatrix}1&0\\-1&-1\end{pmatrix}$ ($\det G=-1$) one gets
+$f_H(x_1,-x_1-x_2)=-x_1^2-x_1x_2+x_2^2$, so $f_{G^{-1}HG}=[1,1,-1]$, which is reduced
+($\sqrt5-1\approx1.236<2<3.236$). Its matrix is $\begin{pmatrix}1&1\\1&2\end{pmatrix}$, which is positive; indeed
+$HG=\begin{pmatrix}1&1\\-2&-3\end{pmatrix}=G\begin{pmatrix}1&1\\1&2\end{pmatrix}$.
+\end{wexample}
+
+Reading off the matrix of a reduced form gives the following normal forms.
+
+\begin{proposition}\label{prop:red}
+Let $t\ge1$, $D>0$ not a square. Every $2\times2$ integer matrix of trace $t$ and determinant $d$ is similar over $\Z$
+to a matrix $\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$ with $n,Y\ge1$, $n<\sqrt D$, $2m+t\in(0,\sqrt D)$. Moreover:
+\begin{enumerate}
+\item if $d>0$, then $m<0$ and $t+m>0$: all four entries are positive;
+\item if $d<0$ and $m\le0$, the matrix is nonnegative with a positive diagonal entry, hence primitive;
+\item if $d<0$ and $m\ge1$, then $d=-(nY+m^2+tm)$; if moreover $(t,n)=(1,1)$ the matrix is similar over $\Z$ to the
+companion matrix $\begin{pmatrix}0&|d|\\1&t\end{pmatrix}$, which is primitive.
+\end{enumerate}
+\end{proposition}
+
+\begin{inwords}
+Up to a change of basis, $A$ is either positive ($d>0$), or nonnegative and primitive, or of the normal form
+$\begin{pmatrix}-m&Y\\ n&t+m\end{pmatrix}$ with $m,n,Y\ge1$; in the last case with $n=t=1$ it is again similar to a
+primitive matrix. Only the normal form with $(t,n)\ne(1,1)$ needs Theorem~\ref{thm:K}.
+\end{inwords}
+
+\begin{proof}
+Take a reduced form $[k_1,k_2,k_3]$ in the $SL_2(\Z)$-class of $f_A$; conjugating also by $\mathrm{diag}(1,-1)$ if
+needed, $k_1\ge1$ (this keeps $k_2$ and reducedness, and $k_3<0$ since $k_1k_3<0$). The corresponding matrix is
+$\begin{pmatrix}(t-k_2)/2&-k_3\\ k_1&(t+k_2)/2\end{pmatrix}$; put $n=k_1$, $Y=-k_3\ge1$, $m=(k_2-t)/2$, so
+$2m+t=k_2\in(0,\sqrt D)$ and $t+m=(t+k_2)/2\ge1$.
+(1) If $d>0$ then $\sqrt D<t$, so $k_2<t$, $m<0$.
+(2) If $m\le0$ the entries are $-m\ge0$, $Y,n\ge1$, $t+m\ge1$; the graph is strongly connected with a loop.
+(3) $d=-m(t+m)-nY$. If $n=1$, conjugating $\begin{pmatrix}h_{1}&h_{2}\\1&h_{3}\end{pmatrix}$ by
+$\begin{pmatrix}1&h_{1}\\0&1\end{pmatrix}$ gives a matrix with first column $(0,1)^T$, trace $t$ and determinant $d$,
+i.e.\ the companion matrix.
+\end{proof}
+(In (1), $\sqrt D<t$ because $D=t^2-4d<t^2$. In (3), the conjugated matrix is
+$\begin{pmatrix}0&h_2-h_1h_3\\1&h_1+h_3\end{pmatrix}$.)
+
+The next subsection treats the only remaining case: the normal form with $m,n,Y\ge1$ and $(t,n)\ne(1,1)$.
+
+%----------------------------------------------------------------------
+\subsection{Proof of Theorem~\ref{thm:K}}\label{ssec:K}
+
+\begin{proofidea}
+(i) Fix the second column of $P$ as $(1+ms,\,1+ys)$. Then the determinant identity (2) becomes a \emph{linear}
+equation \eqref{eq:bez} for the unknown polynomials $a$ and $c$. (ii) With $c=0$, the equation is solved by the
+infinite power series $\sum_j f_js^j$; this is where the recursion comes from. Cut the series off after $r$ terms and
+correct the error by the term $(1+ms)c(s)$, a multiple of $1+ms$; this fixes $\kappa,\alpha,\gamma$. (iii) Integrality comes from
+evaluating at the root $s=-1/m$ of $1+ms$; nonnegativity holds when $f_r/f_{r-1}$ lies in the window, which happens
+for all large $r$ because the ratios converge to a point inside it. (iv) Primitivity is read off the graph.
+(v) Evaluating at $s=-1/m$ also computes the cokernel of $P$, as an ideal of $R$, and it equals the one of $A^T$.
+\end{proofidea}
+
+\paragraph{Step 1: the identity as a linear equation.} The determinant of a $2\times2$ matrix is quadratic in its
+entries, but once the second column is fixed it is linear in the first. Write $a=(t-1)+s\,a_+(s)$ and $e=1+ys$,
+$b=1+ms$. Then
+$(1-sa)(1-se)=1-ts-s^2(a_++y)+s^2ae$, so $\det(I-sP)=1-ts+ds^2$ is equivalent to $bc=ae+|d|-a_+-y$, i.e.
+\begin{equation}\label{eq:bez}
+a_+(s)\,(1-s-ys^2)+(1+ms)\,c(s)=(|d|+t-1-y)+y(t-1)\,s .
+\end{equation}
+(Here $d<0$, so $d=-|d|$. Expanding $(1-sa)(1-se)-s^2bc=1-ts+ds^2$ cancelling $1-ts$ and dividing by $s^2$ gives the second equation;
+substituting $a=(t-1)+sa_+$ and $e=1+ys$ gives \eqref{eq:bez}.)
+
+\paragraph{Step 2: solving it.} First ignore $c$. If $c=0$ and $a_+$ is the whole power series
+$F(s)=\sum_{j\ge0}f_js^j$, then
+\[ (1-s-ys^2)F(s)=f_0+(f_1-f_0)s+\sum_{j\ge2}(f_j-f_{j-1}-yf_{j-2})s^j=f_0+y(t-1)s, \]
+which is the right side of \eqref{eq:bez} by the identity below. So the recursion defining $f_j$ is exactly what
+\eqref{eq:bez} asks for. A polynomial must stop somewhere, and $c$ repairs the error made by stopping.
+
+Note $|d|+t-1-y=(n-1)Y+(t-1)(m+1)=f_0$. With
+$a_+=f_0+\dots+f_{r-1}s^{r-1}+\alpha s^r$ and $c=\kappa s^r+\gamma s^{r+1}$, compare coefficients of $s^j$ in
+\eqref{eq:bez}:
+\begin{itemize}
+\item For $j=0$: $f_0=f_0$.
+\item For $j=1$: $f_1-f_0=y(t-1)$.
+\item For $2\le j\le r-1$: $f_j-f_{j-1}-yf_{j-2}=0$.
+\item For $j=r$: $\alpha-f_{r-1}-yf_{r-2}+\kappa=\alpha+\kappa-f_r=0$ (for $r=1$ the $j=1$ line reads $\alpha+\kappa=f_1$,
+the same).
+\item For $j=r+2$: $-y\alpha+m\gamma=0$.
+\item For $j=r+1$: $-\alpha-yf_{r-1}+\gamma+m\kappa=0$; substituting $\alpha=f_r-\kappa$, $\gamma=y(f_r-\kappa)/m$ and
+$y-m^2-m=Y$, this is $\kappa Y=(y-m)f_r-myf_{r-1}$, the definition of $\kappa$.
+\end{itemize}
+So (2) holds for every $r$, with $\kappa,\alpha,\gamma\in\Q$. (Coefficients of $s^j$ for $j\ge r+3$ are zero on both
+sides. The identity $|d|+t-1-y=f_0$ is the computation $nY+m^2+tm+t-1-m^2-m-Y=(n-1)Y+(t-1)(m+1)$.)
+
+\begin{inwords}
+The first $r$ coefficients of $a_+$ are forced to follow the recursion; the last coefficient $\alpha$ of $a_+$ and
+the two coefficients $\kappa,\gamma$ of $c$ are forced by the last three equations. Nothing so far uses the window.
+\end{inwords}
+
+\paragraph{Step 3: integrality and positivity.} The divisions by $Y$ and $m$ in the definitions of $\kappa$ and
+$\gamma$ could produce fractions. The trick is to evaluate \eqref{eq:bez} at $s=-1/m$, where the unknown $c$ drops
+out. Evaluate \eqref{eq:bez} at $s=-1/m$: the term with
+$1+ms$ vanishes and $1-s-ys^2=(m^2+m-y)/m^2=-Y/m^2$. Since $f_0-y(t-1)/m$ is the right side at $s=-1/m$ and a direct computation gives
+$m f_0-y(t-1)=mnY-(m+t-1)Y$, we get
+\[ a_+(-1/m)=-\frac{m^2}{Y}\cdot\frac{mnY-(m+t-1)Y}{m}=-m^2n+m(m+t-1)\in\Z . \]
+(The direct computation: $m[(n-1)Y+(t-1)(m+1)]-(m^2+m+Y)(t-1)=mnY-mY-(t-1)Y$.)
+Multiplying
+$a_+(-1/m)=\sum_{j<r}f_j(-1/m)^j+\alpha(-1/m)^r$ by $(-m)^r$ expresses $\alpha$ as an integer combination of
+integers, so $\alpha\in\Z$ and $\kappa=f_r-\alpha\in\Z$. Then $(1+ms)c(s)$ equals the right side of \eqref{eq:bez}
+minus $a_+(1-s-ys^2)$, a polynomial in $\Z[s]$; as $1+ms$ is primitive, Gauss's lemma gives $c\in\Z[s]$, so
+$\gamma\in\Z$.
+
+Now positivity. This is where $(t,n)\ne(1,1)$ and the window are used (Step~4 reuses $f_r>0$).
+Since $(t,n)\ne(1,1)$, $f_0>0$ (if $f_0=0$ then $n=1$ and $t=1$), so all $f_j>0$. As $Y>0$:
+$\kappa\ge0$ iff $f_r/f_{r-1}\ge my/(y-m)$; and $\alpha\ge0$ iff $\kappa\le f_r$ iff (using $y-m-Y=m^2$)
+$m^2f_r\le myf_{r-1}$ iff $f_r/f_{r-1}\le y/m$; then $\gamma\ge0$. The remaining coefficients $t-1,f_j,1,m,y$ are
+$\ge0$.
+
+It remains to see that the window is reached. For large $r$: the roots of $x^2=x+y$ are $\theta=(1+\sqrt{1+4y})/2$ and $1-\theta$, with $|1-\theta|<\theta$, so
+$f_j=\beta_1\theta^j+\beta_2(1-\theta)^j$; $\beta_1>0$ because the $f_j$ are positive (if $\beta_1\le0$ the $f_j$ would eventually be
+negative or alternate in sign), hence $f_r/f_{r-1}\to\theta$. Since $x^2-x$ increases for $x>1$ and
+$\theta^2-\theta=y>m^2+m$, we get $\theta>m+1$. Using $y=\theta^2-\theta$: $\theta<y/m$ iff $m<\theta-1$, and
+$my/(y-m)<\theta$ iff $m(y+\theta)<\theta y$ iff $m\theta^2<\theta(\theta^2-\theta)$ iff $m<\theta-1$. So $\theta$ lies in
+the open interval $(my/(y-m),\,y/m)$ and every large $r$ satisfies the condition. This proves (1).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.75cm, y=1cm, every node/.style={font=\small}]
+\fill[blue!10] (1.25,-0.25) rectangle (5,0.25);
+\draw[->] (0,0) -- (6.6,0);
+\foreach \x in {0,2,3,4} {\draw (\x,0.08) -- (\x,-0.08) node[below, font=\scriptsize, fill=white, inner sep=1pt] {$\x$};}
+\draw[thick, blue!60!black] (1.25,-0.3) -- (1.25,0.3) node[above] {$\tfrac54$};
+\draw[thick, blue!60!black] (5,-0.3) -- (5,0.3) node[above] {$5$};
+\draw[dashed] (2.791,-0.45) -- (2.791,0.45) node[above] {$\theta\approx2.79$};
+\foreach \x/\rr in {1.0/1, 6.0/2, 1.833/3, 3.727/4, 2.341/5}
+  {\fill (\x,0) circle (1.6pt); \draw (\x,0) -- (\x,-0.6); \node[below, font=\scriptsize] at (\x,-0.6) {$r{=}\rr$};}
+\end{tikzpicture}
+\caption{The window for Example~\ref{ex:11} ($m=1$, $y=5$): the shaded interval $[my/(y-m),\,y/m]=[5/4,\,5]$. The
+dots are the ratios $f_r/f_{r-1}$ for $r=1,\dots,5$, namely $1$, $6$, $11/6$, $41/11$, $96/41$. They oscillate
+around $\theta=(1+\sqrt{21})/2$ and converge to it; $r=1$ and $r=2$ miss the window, and every $r\ge3$ shown lies
+in it.}
+\label{fig:window}
+\end{figure}
+
+\paragraph{Step 4: primitivity.} The graph $\Gamma_{sP}$ has only two rome vertices, so it is enough to see that
+they reach each other and that there is a loop (Figure~\ref{fig:gammaP}).
+In $\Gamma_{sP}$ the rome vertex $2$ has a loop (the monomial $s$ of $s(1+ys)$),
+there is an edge $1\to2$ (the monomial $s$ of $s(1+ms)$), and there is a path $2\to1$ because $c\ne0$ (if $\kappa=0$
+then $\alpha=f_r>0$ and $\gamma>0$). Every other vertex lies on an elementary path between rome vertices. So the
+graph is strongly connected and has a loop, and $P^\sharp$ is primitive. This proves (3).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=stealth, every node/.style={font=\small}]
+\node[circle, draw, fill=black!10, minimum size=7mm] (1) at (0,0) {$1$};
+\node[circle, draw, fill=black!10, minimum size=7mm] (2) at (6,0) {$2$};
+\draw[->] (1) -- node[above, font=\scriptsize] {edge ($s$)} (2);
+\draw[->, dashed] (1) to[bend left=30] node[above] {$m$ paths of length $2$} (2);
+\draw[->, dashed] (2) to[bend left=30] node[below, align=center] {$\kappa$ paths of length $r+1$,\\ $\gamma$ paths of length $r+2$} (1);
+\draw[->] (2) to[out=20, in=-20, looseness=6] node[right] {loop ($s$)} (2);
+\draw[->, dashed] (2) to[out=60, in=120, looseness=8] node[above right] {$y$ paths of length $2$} (2);
+\draw[->, dashed] (1) to[out=150, in=210, looseness=7] node[left, align=right] {$t-1$ loops;\\ $f_j$ paths of length $j+2$\\ ($j<r$);\\ $\alpha$ of length $r+2$} (1);
+\end{tikzpicture}
+\caption{The graph $\Gamma_{sP}$ in outline. Shaded: the two rome vertices. A dashed arrow stands for several paths
+through new vertices, read off from the monomials of $sP(s)$. The solid edge $1\to2$, the solid loop at $2$, and any
+path $2\to1$ make the graph strongly connected with a loop; that is all Step~4 uses. In Example~\ref{ex:11}
+($t=1$, $m=1$, $y=5$, $r=3$) there are no loops at $1$, and $1130$ vertices in all.}
+\label{fig:gammaP}
+\end{figure}
+
+\paragraph{Step 5: the class.} By (BS1) and (BS2), it suffices to compare the cokernels of $I-sP$ and $I-sA^T$. For
+$2\times2$ matrices with this determinant, the next lemma identifies each cokernel with an ideal of the ring $R$,
+which is easy to compare.
+
+\begin{lemma}[cokernel of a $2\times2$ presentation]\label{lem:cok}
+Let $Q$ be a $2\times2$ matrix over $\Z[s]$ with $\det(I-sQ)=q(s):=1-ts+ds^2$ ($t\ge1$, $D>0$ non-square) and
+$Q_{12}(u)\ne0$. Assume $\cok(I-sQ)$ is a torsion-free abelian group of rank $2$. Then, as modules over $\Z[s]$ with
+$s$ acting on $K$ as multiplication by $u=1/\lambda$,
+\[ \cok(I-sQ)\ \cong\ R\,Q_{12}(u)+R\,\bigl(\lambda-Q_{11}(u)\bigr)\ \subset K. \]
+\end{lemma}
+
+\begin{inwords}
+If the cokernel is torsion-free of rank $2$ and $Q_{12}(u)\ne0$, then it is a module over $R$ of rank one, and the
+lemma names it as a concrete fractional ideal of $R$ inside the field $K$, read off from the first row of $Q$
+evaluated at $s=u$.
+\end{inwords}
+
+\begin{proofidea}
+Substitute $s=u$: the matrix $I-sQ$ becomes singular, and a vector $w$ in its kernel gives a map from the cokernel
+to $K$. Its image is the stated subset, and it is injective because both sides have rank $2$ and the cokernel is
+torsion-free.
+\end{proofidea}
+
+\begin{proof}
+Let $X=I-sQ$. Since $q(u)=u^2(\lambda^2-t\lambda+d)=0$, $\det X(u)=0$. The column vector
+$w=\bigl(uQ_{12}(u),\,1-uQ_{11}(u)\bigr)^T$ is nonzero and is killed by the first row
+$\bigl(1-uQ_{11}(u),\,-uQ_{12}(u)\bigr)$ of $X(u)$; that row is nonzero and $X(u)$ has rank $1$, so the second row is a
+multiple of it and $X(u)w=0$. By the adjugate identity, $v\,q(s)=(v\,\mathrm{adj}X)X$, so $q$ kills $\cok X$, which is therefore a module over
+$\Z[s]/(q)$. Since $q$ is primitive and irreducible, $\Z[s]/(q)\cong\Z[u]$ via $s\mapsto u$, and $\Z[u]=R$ because
+$\lambda=t-du\in\Z[u]$. Define $\varphi:\Z[s]^2\to K$, $\varphi(v)=v(u)\cdot w$. It is $\Z[s]$-linear ($s$ acting as
+$u$) and kills every $vX$, so it induces an $R$-linear map $\psi:\cok X\to K$ with image
+$Rw_1+Rw_2=R\,Q_{12}(u)+R(\lambda-Q_{11}(u))$ (multiply by the unit $\lambda$).
+\emph{Injectivity.} The rationalization $\cok X\otimes\Q\to K$ is a nonzero $K$-linear map between $K$-vector spaces
+of $\Q$-dimension $2$, i.e.\ of $K$-dimension $1$, so it is injective; as $\cok X$ is torsion-free, $\psi$ is injective.
+\end{proof}
+(This is where ``$D$ not a square'' is used: it makes $q$ irreducible, so that $\Z[s]/(q)$ is the domain $R$ and $K$
+is a field of degree $2$. The hypothesis $Q_{12}(u)\ne0$ makes $w$ nonzero.)
+
+We apply the lemma twice; in both cases the torsion-free rank-$2$ hypothesis holds because, by (BS1), $\cok(I-sB)$ of a
+constant matrix $B$ is its direct limit module, which is torsion-free of rank equal to the number of nonzero eigenvalues
+with multiplicity, here $2$; for $Q=P$ we also use (BS2), $\cok(I-sP)\cong\cok(I-sP^\sharp)$, and
+$\det(I-sP^\sharp)=\det(I-sP)=q$, so the nonzero spectrum of $P^\sharp$ is $\{\lambda,\mu\}$.
+
+\emph{The case $Q=A^T$.} Here $Q_{12}=n$, $Q_{11}=-m$: the module is $(n,\lambda+m)R$.
+
+\emph{The case $Q=P$.} Here the first row of $P$ has the long polynomial $a$, and the task is to see that it
+contributes only the number $n$. Here $Q_{12}=1+mu$, and $R(1+mu)=R(\lambda+m)$ ($\lambda$ a unit), so the module is $(\lambda+m,\ \lambda-a(u))R$. Let $k=\deg a$ and
+$g(x)=x^{k+1}-\sum_j a_jx^{k-j}\in\Z[x]$, where $a=\sum_j a_js^j$; then $\lambda-a(u)=\lambda^{-k}g(\lambda)$ and
+$g(x)\equiv g(-m)$ mod $(x+m)$ in $\Z[x]$, with $g(-m)=(-m)^k\bigl(-m-a(-1/m)\bigr)$. Evaluating the identity of
+Step 1 at $s=-1/m$ (where $b=0$): $(1+a(-1/m)/m)(1+e(-1/m)/m)=(m^2+tm+d)/m^2=-nY/m^2$ and $1+e(-1/m)/m=-Y/m^2$, so
+$a(-1/m)=m(n-1)$ and $g(-m)=-(-m)^k\,mn$. Hence the module is $(\lambda+m,\ nm^{k+1})R$. Since
+$(\lambda+m,m)R\ni\lambda$ is the unit ideal, $(\lambda+m)R+m^{k+1}R=R$ and so
+$(\lambda+m,nm^{k+1})R=(\lambda+m,n)R$.
+
+So $\cok(I-sP^\sharp)\cong\cok(I-sP)\cong(\lambda+m,n)R\cong\cok(I-sA^T)$ as $\Z[s]$-modules, and by (BS1) $P^\sharp$
+is SE-$\Z$ to $A^T$. Transposing the shift-equivalence equations, $(P^\sharp)^T$, which is primitive, is SE-$\Z$ to $A$.
+This proves (4) and Theorem~\ref{thm:K}. Note that the class computation used only $b=1+ms$, $e=1+ys$ and the
+determinant, not the recursion. \qed
+
+\begin{inwords}
+Both cokernels are the same ideal $(\lambda+m,n)R$: for $A^T$ one reads it off directly, and for $P$ the long entry
+$a$ collapses to the number $n$ because $\lambda\equiv-m$ modulo $\lambda+m$, which is the evaluation at $s=-1/m$
+again. In the local notation of this step, $k$ is the degree of $a$, $g$ an auxiliary polynomial, and $a_j$ the
+coefficients of $a$.
+\end{inwords}
+
+\paragraph{Proof of Theorem~\ref{thm:main}.} By Lemma~\ref{lem:hyp}, $t\ge1$ and $D>0$ is not a square. By
+Proposition~\ref{prop:red}, $A$ is similar over $\Z$, hence SE-$\Z$, to a positive matrix ($d>0$), to a primitive
+$2\times2$ matrix, or to $A'=\begin{pmatrix}-m&Y\\n&t+m\end{pmatrix}$ with $m,n,Y\ge1$, $(t,n)\ne(1,1)$,
+$d=-(nY+m^2+tm)$. In the last case Theorem~\ref{thm:K} gives a primitive matrix SE-$\Z$ to $A'$, hence to $A$. \qed
+
+\paragraph{The transpose is needed.} One might hope that $P^\sharp$ itself is SE-$\Z$ to $A$, which would make the
+final transpose unnecessary. It is not always. For some parameters with $|d|$ prime, $A$ is not similar to $A^T$ over $\Z$ (one
+referee lists $(t,m,n,Y)=(9,1,9,3),(6,1,6,11),(9,2,5,3),(4,1,4,23)$), and then $P^\sharp$ realizes the class of
+$A^T$, which here is not the similarity class of $A$ (for $|d|$ prime, inverting $\lambda$ does not merge these
+classes, so not that of $A$ up to SE-$\Z$ either); this is why the theorem passes to $(P^\sharp)^T$.
+
+The proof is complete. The next section works through the construction in the smallest hard case.
+
+%======================================================================
+\section{Examples}\label{sec:examples}
+This section shows the construction on the running example, which is also the hard case of smallest
+discriminant.
+
+\begin{example}[the class of smallest discriminant with no nonnegative $2\times2$ member]\label{ex:11}
+$A=\begin{pmatrix}-1&3\\3&2\end{pmatrix}$, $t=1$, $d=-11$. The nonnegative integer matrices with trace $1$ and
+determinant $-11$ are $\begin{pmatrix}0&b\\c&1\end{pmatrix}$, $\begin{pmatrix}1&b\\c&0\end{pmatrix}$ with $bc=11$; all are
+similar to the companion matrix, and $A$ is not (its eigenvector lattice has multiplier ring $\Z[\phi]$,
+$\phi=(1+\sqrt5)/2$, while the companion class has $\Z[\lambda]=\Z+3\Z[\phi]$). Over $1\le t\le12$, $-200\le d\le-1$,
+exactly $104$ of the $4960$ similarity classes have no nonnegative $2\times2$ member, and $(t,d)=(1,-11)$ is the
+one of smallest discriminant, $D=45$ (exhaustive enumeration by the authors; the count $104$ was reproduced by one
+referee). Since $D=t^2-4d\ge t^2$, this range contains every $(t,d)$ with $D\le45$, so no class of smaller
+discriminant has this property. For $d>0$ every class
+has a positive member (Proposition~\ref{prop:red}).
+
+Here $(t,m,n,Y)=(1,1,3,3)$, $y=5$, $f=(6,6,36,66,\dots)$. For $r=1,2$ the window fails ($\kappa=-2$; then
+$\kappa=38>f_2$); for $r=3$: $\kappa=28$, $\alpha=38$, $\gamma=190$,
+\[ P(s)=\begin{pmatrix}6s+6s^2+36s^3+38s^4& 1+s\\ 28s^3+190s^4& 1+5s\end{pmatrix},\qquad
+\det(I-sP)=1-s-11s^2. \]
+The graph $\Gamma_{sP}$ has $1130$ vertices. A smaller graph with the same rome paths (one chain of new vertices per row) gives a
+primitive $10\times10$ matrix, and an explicit lag-$8$ shift equivalence of it with $A^T=A$ was found and checked
+exactly. Independently, a search found a primitive $4\times4$ matrix SE-$\Z$ to $A$ with lag $2$:
+\[ B=\begin{pmatrix}1&0&0&1\\2&0&2&0\\1&2&0&3\\1&1&2&0\end{pmatrix},\quad
+R=\begin{pmatrix}0&-1\\-4&0\\2&-5\\-3&-1\end{pmatrix},\quad
+S=\begin{pmatrix}-1&-1&0&-2\\-2&-1&-2&-1\end{pmatrix}, \]
+$BR=RA$, $SB=AS$, $RS=B^2$, $SR=A^2$.
+\end{example}
+(In this example the letters $b$, $c$ inside the first paragraph are local: entries of a nonnegative matrix, not the
+polynomials $b(s)$, $c(s)$ of Step~1.)
+
+\paragraph{The numbers, by hand.} Every number above can be checked with pencil and paper.
+\begin{itemize}
+\item \emph{Parameters.} $y=m^2+m+Y=1+1+3=5$; $d=-(nY+m^2+tm)=-(9+1+1)=-11$; $f_0=(n-1)Y+(t-1)(m+1)=6$;
+$f_1=f_0+y(t-1)=6$; $f_2=f_1+5f_0=36$; $f_3=f_2+5f_1=66$. The window is $[my/(y-m),\,y/m]=[5/4,\,5]$
+(Figure~\ref{fig:window}).
+\item \emph{Cut-off.} With $\kappa=(4f_r-5f_{r-1})/3$: for $r=1$, $\kappa=(24-30)/3=-2<0$ (ratio $f_1/f_0=1<5/4$);
+for $r=2$, $\kappa=(144-30)/3=38>f_2=36$, so $\alpha<0$ (ratio $6>5$); for $r=3$, $\kappa=(264-180)/3=28$,
+$\alpha=66-28=38$, $\gamma=5\cdot38=190$ (ratio $66/36\approx1.83$, inside).
+\item \emph{Determinant.} $1-sa=1-6s^2-6s^3-36s^4-38s^5$ and $1-se=1-s-5s^2$. Their product is
+$1-s-11s^2+28s^5+218s^6+190s^7$ (the coefficients of $s^3$ and $s^4$ are $-6+6=0$ and $-36+6+30=0$). Also
+$s^2bc=s^2(1+s)(28s^3+190s^4)=28s^5+218s^6+190s^7$. The difference is $1-s-11s^2$.
+\item \emph{Evaluation at $s=-1$.} $a_+(-1)=6-6+36-38=-2=-m^2n+m(m+t-1)$, and $a(-1)=-6+6-36+38=2=m(n-1)$, as Steps~3
+and~5 predict.
+\item \emph{Vertex count.} A monomial $s^k$ of $sP$ adds $k-1$ new vertices. The entries of $sP$ are
+$6s^2+6s^3+36s^4+38s^5$, $s+s^2$, $28s^4+190s^5$ and $s+5s^2$, which add $6+12+108+152=278$, $1$,
+$84+760=844$ and $5$ new vertices. With the $2$ rome vertices that makes $1130$.
+\item \emph{The $10\times10$ matrix.} If all paths leaving the same rome vertex share one chain of new vertices,
+each row of $sP$ (highest power $s^5$) needs a chain of $4$ new vertices, giving $2+4+4=10$ vertices.
+\item \emph{The $4\times4$ certificate.} For instance, the first row of $BR$ is $(1,0,0,1)R=(-3,-2)$, and the
+first row of $RA$ is $(0,-1)A=(-3,-2)$; the first row of $SR$ is $(10,3)$, the first row of $A^2$.
+\end{itemize}
+
+%======================================================================
+\section{Remarks on the source}
+\begin{remark}
+The notes \cite{BS} prove (BS2) by working out an example and stating that it ``contains the ideas of the general
+proof''. One referee wrote out the general subdivision step (a stabilization followed by two elementary operations of
+determinant $1$) and found that it holds as stated; it is applied here to $M=sP(s)$, as stated in \cite{BS}.
+\end{remark}
+The Lean formalization (Section~\ref{sec:checked}) does not use (BS2), so the first sentence of Theorem~\ref{thm:main} does not depend on this
+remark (its ``more precisely'' clause, about $P^\sharp$ itself, does).
+
+%======================================================================
+\section{Earlier work}\label{sec:novelty}
+The notes
+record that the polynomial-matrix constructions of Perrin \cite{Perrin} and Kim--Ormes--Roush \cite{KOR} realize a
+prescribed \emph{spectrum}; the construction here controls in addition the cokernel ideal $(\lambda+m,n)R$, which is what
+the problem asks for. The search for earlier solutions is described in Section~\ref{sec:checked}.
+
+\paragraph{Closest earlier work.} Boyle and Lind \cite[Thm.~8.8]{BL} show that for a Perron matrix $A$ over a ring
+$S$ there is a polynomial matrix $P(t)$ over $S_+[t]$ of size at most $g_S(A)+1$ such that $P(t)^\natural$ is
+primitive with the same spectral radius, together with ``an $S[t^{\pm}]$-module homomorphism from $G_S(P(t)^\natural)$
+onto $G_S(A)$'' --- an epimorphism, not an isomorphism. Their introduction says that ``the minimum size problem and
+the Generalized Spectral Conjecture [5, 7] may be approached in terms of turning the epimorphisms of Theorems 5.1
+and 8.8 into isomorphisms.'' For $2\times2$ integer matrices with $\det A<0$ the construction here does exactly this:
+a $2\times2$ polynomial matrix with an \emph{isomorphism} of cokernel modules. Boyle--Lind do not treat the problem
+itself, and the notes \cite{BS}, which postdate them, still pose it (v3, 2023). The cokernel identification
+\cite[Lemma~8.4]{BL} and the $\natural$-construction \cite[Sec.~3]{BL} used here originate there.
+(In this paragraph $t$ is Boyle--Lind's polynomial variable, our $s$, and $S$ is their ring.)
+
+%======================================================================
+\section{How this was checked}\label{sec:checked}
+The main theorem was checked by a Lean 4 formalization and by AI referees; no human expert has checked the proof.
+
+\paragraph{Lean formalization} (Lean 4 with Mathlib;
+\url{https://github.com/yjessliu/boyle-schmieding-2x2-lean}). There is no added axiom and no hypothesis that stands
+for an outside theorem; the axiom report lists only \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}. An independent AI reviewer judged the Lean statement faithful to Boyle--Schmieding. Formalized:
+the first sentence of Theorem~\ref{thm:main} (\texttt{main}), also in the stronger form that assumes only $t\ge1$ and
+$D>0$ not a square (\texttt{main\_of\_trace\_disc}); the direction of Lemma~\ref{lem:hyp} that the proof uses;
+Proposition~\ref{prop:red} without its bounds involving $\sqrt D$; Theorem~\ref{thm:K}(1)--(2) and the fact that every
+large $r$ lies in the window; and Theorem~\ref{thm:K}(3)--(4) for the one-chain-per-row expansion of $sP(s)$
+(Example~\ref{ex:11}) in place of $P^\sharp$, with explicit integer matrices $R$, $S$ and lag $4L+1$, where $L$ is
+the chain length of the expansion. So the formal proof uses neither Lemma~\ref{lem:cok} nor (BS1) nor (BS2).
+Proved only in this note: Theorem~\ref{thm:K}(3)--(4) for $P^\sharp$ itself and the cokernel route of Step~5, and
+with them the part of Theorem~\ref{thm:main} that names $(P^\sharp)^T$; Corollary~\ref{cor:all}, whose
+integer-eigenvalue half is \cite[Thm.~3.3]{BH93}; the enumerations in Example~\ref{ex:11}.
+
+\paragraph{Refereeing.} The reduction (Lemma~\ref{lem:hyp}, Proposition~\ref{prop:red}) and the construction with the
+cokernel lemma (Theorem~\ref{thm:K}, Lemma~\ref{lem:cok}) were each refereed by two AI referees, who first derived that
+part themselves and then confirmed it. A further AI referee wrote its own proof and then checked the whole argument,
+including Corollary~\ref{cor:all} and Example~\ref{ex:11}, and confirmed it. All referees were Claude models, and
+their arguments coincide with ours up to notation, so their agreement checks the steps rather than supplying an
+independent route.
+
+\paragraph{Computations} (exact arithmetic). (i) The construction on all $12948$ parameter sets with $t\le6$,
+$m\le6$, $n,Y\le20$ ($D$ non-square, $(t,n)\ne(1,1)$): integrality, nonnegativity, $\det(I-sP)=1-ts+ds^2$,
+$a(-1/m)=m(n-1)$, primitivity of the expanded matrix and its characteristic polynomial $x^{N-2}(x^2-tx+d)$, where
+$N\le30$ is its size; $0$ failures, largest $r=33$. (ii) The classes with $1\le t\le12$, $|d|\le200$: $177$ with
+$d>0$, each with a positive member; $4960$ with $d<0$, each with a representative as in Proposition~\ref{prop:red};
+the two referees of the reduction re-ran this. (iii) Explicit shift-equivalence certificates, checked by integer
+matrix multiplication, for four instances of Theorem~\ref{thm:K} ($(t,d)=(1,-11),(3,-59),(1,-38),(1,-10)$, size
+$10$, lag $8$, using the one-chain-per-row expansion) and for matrices of size $4$ and $7$ found by search for
+$(1,-11)$ and $(1,-38)$. Scripts for (i)--(iii) accompany this note.
+
+\paragraph{Novelty search.} No earlier answer was found, and the question is listed as open in v3 (2023) of
+\cite{BS} (Section~\ref{sec:question}). Searched: a local snapshot of aiXiv (about 12{,}000 entries) and arXiv, by
+keyword and by author (Boyle, Handelman, Schmieding, Kim--Roush, Wagoner); the papers citing \cite{BS} (twelve, none on
+the conjecture; Jeandel, arXiv:2609.03567, is about strong shift equivalence of $2\times2$ primitive matrices, a
+different question), citing \cite{BS16}, and citing \cite{BH93} ($33$ citers); Zenodo, GitHub, MathOverflow and
+general web search. Not read: the full texts of \cite{BH91}, \cite{BH93}, \cite{Perrin} and \cite{KOR} (we rely on
+the summaries in \cite{BS}); Sections~5--7 of \cite{BL}; the notes on the Spectral Conjecture in Lind--Marcus, 2nd
+edition (2021); the published Cambridge (2024) chapter version of \cite{BS} (closed access); Google Scholar.
+
+\paragraph{Not claimed.} Any bound on the size of the primitive matrix (the construction can be large; for
+$(1,-11)$ a primitive matrix of size $4$ exists, and the authors' unrefereed enumeration indicates none of rank $2$);
+strong shift equivalence over $\Z$; anything about square matrices of size at least $3$. The integer-eigenvalue half
+of Corollary~\ref{cor:all} rests on \cite[Thm.~3.3]{BH93} as quoted in \cite{BS}. The reference \cite{Buell} was
+given from memory and not re-read (its bibliographic details were checked against publisher metadata).
+
+\begin{thebibliography}{9}
+\bibitem{BS} M.~Boyle, S.~Schmieding, Symbolic dynamics and the stable algebra of matrices, arXiv:2006.01051 (v3, 2023).
+\bibitem{BH91} M.~Boyle, D.~Handelman, The spectra of nonnegative matrices via symbolic dynamics, Ann.\ of Math.\ (2)
+133(2) (1991) 249--316.
+\bibitem{BH93} M.~Boyle, D.~Handelman, Algebraic shift equivalence and primitive matrices, Trans.\ Amer.\ Math.\ Soc.\
+336(1) (1993) 121--149.
+\bibitem{BS16} M.~Boyle, S.~Schmieding, Strong shift equivalence and the generalized spectral conjecture for nonnegative
+matrices, Linear Algebra Appl.\ 498 (2016) 231--243.
+\bibitem{BL} M.~Boyle, D.~Lind, Small polynomial matrix presentations of nonnegative matrices, Linear Algebra Appl.\
+355 (2002) 49--70; doi:10.1016/S0024-3795(02)00313-0; read from the author's copy (file \texttt{lind6july01.ps}) on M.~Boyle's web page.
+\bibitem{Buell} D.~A.~Buell, Binary Quadratic Forms: Classical Theory and Modern Computations, Springer-Verlag, New York, 1989.
+\bibitem{KOR} K.~H.~Kim, N.~S.~Ormes, F.~W.~Roush, The spectra of nonnegative integer matrices via formal power series,
+J.\ Amer.\ Math.\ Soc.\ 13(4) (2000) 773--806.
+\bibitem{Perrin} D.~Perrin, On positive matrices, Theoret.\ Comput.\ Sci.\ 94(2) (1992) 357--366.
+\end{thebibliography}
+\end{document}
