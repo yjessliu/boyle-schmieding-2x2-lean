@@ -82,3 +82,7 @@ The build prints `declaration uses 'sorry'` only for the placeholders in `Statem
 prints the axiom lists from `Axioms.lean`, and should end with `Build completed successfully`.
 Toolchain: `leanprover/lean4:v4.37.0-rc1`, with the Mathlib version pinned in
 `lake-manifest.json`.
+
+## The paper
+
+The accompanying AI-generated note is in `paper/boyle-schmieding-2x2-primitive.pdf`; it is the version posted as aiXiv:2612.02322 v1 (https://aixiv.online/abs/2612.02322).
